@@ -1,0 +1,357 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner-scoped Google user profile and sticker studio summary.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "stickerCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "stickerCount", "createdAt", "updatedAt"]
+    },
+    "UserPrivateSettings": {
+      "title": "UserPrivateSettings",
+      "description": "Isolated private user preferences and PII (email, WhatsApp phone, default send mode).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "defaultPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "defaultSendMode": {
+          "type": "string",
+          "enum": ["native_sound_sticker", "sticker_and_audio", "video_with_audio", "sticker_only"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "defaultPhone", "defaultSendMode", "updatedAt"]
+    },
+    "UserWhatsAppVault": {
+      "title": "UserWhatsAppVault",
+      "description": "Owner-only AES-256-GCM encrypted WhatsApp linked-device credentials backup stored at /users/{userId}/private/whatsappSession.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "encryptedVault": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 700000
+        },
+        "connectedPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "connectedName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "vaultHash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "encryptedVault", "connectedPhone", "connectedName", "vaultHash", "updatedAt"]
+    },
+    "SavedSticker": {
+      "title": "SavedSticker",
+      "description": "A converted WhatsApp WebP sticker and optional OGG/Opus audio persisted in the user's cloud library.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stickerDataUrl": {
+          "type": "string",
+          "minLength": 24,
+          "maxLength": 720000
+        },
+        "audioDataUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "fpsUsed": {
+          "type": "number"
+        },
+        "qualityUsed": {
+          "type": "number"
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "whatsappCompliant": {
+          "type": "boolean"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "stickerDataUrl",
+        "audioDataUrl",
+        "sizeBytes",
+        "width",
+        "height",
+        "durationSec",
+        "fpsUsed",
+        "qualityUsed",
+        "hasAudio",
+        "whatsappCompliant",
+        "caption",
+        "createdAt"
+      ]
+    },
+    "SiteVisitor": {
+      "title": "SiteVisitor",
+      "description": "Authenticated site visitor record for the exclusive admin dashboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "visitCount": {
+          "type": "number"
+        },
+        "stickerCount": {
+          "type": "number"
+        },
+        "deviceInfo": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "firstVisitAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastVisitAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "visitCount",
+        "stickerCount",
+        "deviceInfo",
+        "firstVisitAt",
+        "lastVisitAt"
+      ]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Customer service message submitted by an authenticated user for exclusive review by the site admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "senderPhotoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unread", "read"]
+        },
+        "readAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adminReply": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "repliedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "repliedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "senderName",
+        "senderEmail",
+        "senderPhotoURL",
+        "phone",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSupportQuota": {
+      "title": "UserSupportQuota",
+      "description": "Rolling 24-hour customer support message quota document at /users/{userId}/private/supportQuota (max 2 messages per 24h).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "windowStartAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "count": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "windowStartAt", "count", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile summary document keyed by Firebase Auth UID (readable by owner and verified admin)."
+    },
+    "/users/{userId}/private/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateSettings"
+      },
+      "description": "Owner-only private preferences, encrypted WhatsApp vault, and rolling 24h support quota document (settings, whatsappSession, supportQuota)."
+    },
+    "/users/{userId}/stickers/{stickerId}": {
+      "schema": {
+        "$ref": "#/entities/SavedSticker"
+      },
+      "description": "User's saved WhatsApp sound stickers library."
+    },
+    "/siteVisitors/{visitorId}": {
+      "schema": {
+        "$ref": "#/entities/SiteVisitor"
+      },
+      "description": "Visitor entry log readable in list view exclusively by the configured admin email."
+    },
+    "/supportMessages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/SupportMessage"
+      },
+      "description": "Customer service messages submitted by users (max 2/24h) with read receipts and exclusive admin replies."
+    }
+  }
+}

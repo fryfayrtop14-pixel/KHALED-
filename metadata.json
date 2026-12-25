@@ -1,0 +1,6 @@
+{
+  "name": "ستيكر واتس — محول الفيديو لملصق واتساب",
+  "description": "حول أي فيديو بصوت إلى ملصق واتساب متحرك 512×512 مع قص دقيق حسب الصوت وإرساله لنفسك على واتساب.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

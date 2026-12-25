@@ -1,0 +1,468 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'aaaassss2017z@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (url == '' || (url.size() >= 11 && url[0:8] == 'https://'));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'stickerCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'stickerCount', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && isValidPhotoUrl(data.photoURL)
+        && data.stickerCount is number
+        && data.stickerCount >= 0
+        && data.stickerCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateSettings(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'defaultPhone', 'defaultSendMode', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'defaultPhone', 'defaultSendMode', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() <= 200
+        && data.defaultPhone is string
+        && data.defaultPhone.size() <= 32
+        && data.defaultSendMode in ['native_sound_sticker', 'sticker_and_audio', 'video_with_audio', 'sticker_only']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWhatsAppVault(data, userId) {
+      return data.keys().hasAll(['uid', 'encryptedVault', 'connectedPhone', 'connectedName', 'vaultHash', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'encryptedVault', 'connectedPhone', 'connectedName', 'vaultHash', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.encryptedVault is string
+        && data.encryptedVault.size() >= 16
+        && data.encryptedVault.size() <= 700000
+        && data.connectedPhone is string
+        && data.connectedPhone.size() <= 32
+        && data.connectedName is string
+        && data.connectedName.size() <= 120
+        && data.vaultHash is string
+        && data.vaultHash.size() >= 1
+        && data.vaultHash.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedSticker(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'stickerDataUrl',
+          'audioDataUrl',
+          'sizeBytes',
+          'width',
+          'height',
+          'durationSec',
+          'fpsUsed',
+          'qualityUsed',
+          'hasAudio',
+          'whatsappCompliant',
+          'caption',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'stickerDataUrl',
+          'audioDataUrl',
+          'sizeBytes',
+          'width',
+          'height',
+          'durationSec',
+          'fpsUsed',
+          'qualityUsed',
+          'hasAudio',
+          'whatsappCompliant',
+          'caption',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.stickerDataUrl is string
+        && data.stickerDataUrl.size() >= 24
+        && data.stickerDataUrl.size() <= 720000
+        && data.stickerDataUrl[0:23] == 'data:image/webp;base64,'
+        && data.audioDataUrl is string
+        && data.audioDataUrl.size() <= 260000
+        && (data.audioDataUrl.size() == 0 || (data.audioDataUrl.size() >= 23 && data.audioDataUrl[0:22] == 'data:audio/ogg;base64,'))
+        && data.sizeBytes is number
+        && data.sizeBytes >= 1
+        && data.sizeBytes <= 520000
+        && data.width == 512
+        && data.height == 512
+        && data.durationSec is number
+        && data.durationSec >= 0.1
+        && data.durationSec <= 20
+        && data.fpsUsed is number
+        && data.fpsUsed >= 1
+        && data.fpsUsed <= 60
+        && data.qualityUsed is number
+        && data.qualityUsed >= 1
+        && data.qualityUsed <= 100
+        && data.hasAudio is bool
+        && data.whatsappCompliant is bool
+        && data.caption is string
+        && data.caption.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAfterSupportQuota(quotaData) {
+      return quotaData.uid == request.auth.uid
+        && quotaData.updatedAt == request.time
+        && quotaData.count >= 1
+        && quotaData.count <= 2;
+    }
+
+    function isValidSiteVisitor(data, visitorId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'visitCount',
+          'stickerCount',
+          'deviceInfo',
+          'firstVisitAt',
+          'lastVisitAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'visitCount',
+          'stickerCount',
+          'deviceInfo',
+          'firstVisitAt',
+          'lastVisitAt'
+        ])
+        && data.uid is string
+        && data.uid == visitorId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 200
+        && isValidPhotoUrl(data.photoURL)
+        && data.visitCount is number
+        && data.visitCount >= 1
+        && data.visitCount <= 100000
+        && data.stickerCount is number
+        && data.stickerCount >= 0
+        && data.stickerCount <= 10000
+        && data.deviceInfo is string
+        && data.deviceInfo.size() <= 120
+        && data.firstVisitAt is timestamp
+        && data.lastVisitAt is timestamp;
+    }
+
+    function isValidSupportQuota(data, userId) {
+      return data.keys().hasAll(['uid', 'windowStartAt', 'count', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'windowStartAt', 'count', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.windowStartAt is timestamp
+        && data.count is number
+        && data.count >= 1
+        && data.count <= 2
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportMessage(data) {
+      return data.keys().hasAll([
+          'uid',
+          'senderName',
+          'senderEmail',
+          'senderPhotoURL',
+          'phone',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'senderName',
+          'senderEmail',
+          'senderPhotoURL',
+          'phone',
+          'message',
+          'status',
+          'readAt',
+          'adminReply',
+          'repliedAt',
+          'repliedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 120
+        && data.senderEmail is string
+        && data.senderEmail.size() <= 200
+        && isValidPhotoUrl(data.senderPhotoURL)
+        && data.phone is string
+        && data.phone.size() <= 32
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 1000
+        && data.status in ['unread', 'read']
+        && (!('readAt' in data) || data.readAt == null || data.readAt is timestamp)
+        && (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1000))
+        && (!('repliedAt' in data) || data.repliedAt == null || data.repliedAt is timestamp)
+        && (!('repliedBy' in data) || (data.repliedBy is string && data.repliedBy.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().stickerCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().stickerCount >= existing().stickerCount - 1
+        && incoming().stickerCount <= existing().stickerCount + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'stickerCount', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /private/{settingId} {
+        allow get: if isValidId(userId) && (
+          (settingId == 'settings' && ((isOwner(userId) && parentUserExists(userId)) || isAdmin())) ||
+          (settingId == 'whatsappSession' && isOwner(userId) && parentUserExists(userId)) ||
+          (settingId == 'supportQuota' && isOwner(userId) && parentUserExists(userId))
+        );
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && isOwner(userId)
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && (
+            (settingId == 'settings' && isValidPrivateSettings(incoming(), userId)) ||
+            (settingId == 'whatsappSession' && isValidWhatsAppVault(incoming(), userId)) ||
+            (settingId == 'supportQuota' &&
+              isValidSupportQuota(incoming(), userId) &&
+              incoming().windowStartAt == request.time &&
+              incoming().count >= 1 &&
+              incoming().count <= 2)
+          );
+
+        allow update: if isValidId(userId)
+          && isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && (
+            (settingId == 'settings' &&
+              isValidPrivateSettings(incoming(), userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['email', 'defaultPhone', 'defaultSendMode', 'updatedAt'])) ||
+            (settingId == 'whatsappSession' &&
+              isValidWhatsAppVault(incoming(), userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['encryptedVault', 'connectedPhone', 'connectedName', 'vaultHash', 'updatedAt'])) ||
+            (settingId == 'supportQuota' &&
+              isValidSupportQuota(incoming(), userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['windowStartAt', 'count', 'updatedAt']) &&
+              (
+                (request.time < existing().windowStartAt + duration.value(24, 'h') &&
+                  incoming().windowStartAt == existing().windowStartAt &&
+                  incoming().count == existing().count + 1 &&
+                  incoming().count <= 2) ||
+                (request.time >= existing().windowStartAt + duration.value(24, 'h') &&
+                  incoming().windowStartAt == request.time &&
+                  incoming().count == 1)
+              ))
+          );
+
+        allow delete: if isValidId(userId)
+          && settingId == 'whatsappSession'
+          && isOwner(userId)
+          && existing().uid == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      match /stickers/{stickerId} {
+        allow get: if isValidId(userId) && isValidId(stickerId) && isOwner(userId) && parentUserExists(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(stickerId)
+          && isOwner(userId)
+          && isValidSavedSticker(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(stickerId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+    }
+
+    match /siteVisitors/{visitorId} {
+      allow get: if isValidId(visitorId) && (isOwner(visitorId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(visitorId)
+        && isOwner(visitorId)
+        && isValidSiteVisitor(incoming(), visitorId)
+        && incoming().visitCount == 1
+        && incoming().firstVisitAt == request.time
+        && incoming().lastVisitAt == request.time;
+
+      allow update: if isValidId(visitorId)
+        && isOwner(visitorId)
+        && isValidSiteVisitor(incoming(), visitorId)
+        && incoming().uid == existing().uid
+        && incoming().firstVisitAt == existing().firstVisitAt
+        && incoming().lastVisitAt == request.time
+        && incoming().visitCount >= existing().visitCount
+        && incoming().visitCount <= existing().visitCount + 1
+        && incoming().stickerCount >= existing().stickerCount
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'visitCount',
+          'stickerCount',
+          'deviceInfo',
+          'lastVisitAt'
+        ]);
+
+      allow delete: if isValidId(visitorId) && isAdmin();
+    }
+
+    match /supportMessages/{messageId} {
+      allow get: if isValidId(messageId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(messageId)
+        && isSignedIn()
+        && isValidSupportMessage(incoming())
+        && incoming().uid == request.auth.uid
+        && (
+          incoming().senderEmail == '' ||
+          ('email' in request.auth.token &&
+            request.auth.token.email is string &&
+            incoming().senderEmail.lower() == request.auth.token.email.lower())
+        )
+        && incoming().status == 'unread'
+        && (!('readAt' in incoming()) || incoming().readAt == null)
+        && (!('adminReply' in incoming()) || incoming().adminReply == '')
+        && (!('repliedAt' in incoming()) || incoming().repliedAt == null)
+        && (!('repliedBy' in incoming()) || incoming().repliedBy == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidAfterSupportQuota(
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/private/supportQuota).data
+        );
+
+      allow update: if isValidId(messageId)
+        && isAdmin()
+        && isValidSupportMessage(incoming())
+        && incoming().uid == existing().uid
+        && incoming().senderName == existing().senderName
+        && incoming().senderEmail == existing().senderEmail
+        && incoming().senderPhotoURL == existing().senderPhotoURL
+        && incoming().phone == existing().phone
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'readAt', 'updatedAt'])
+            && ((incoming().status == 'read' && incoming().readAt == request.time) || (incoming().status == 'unread' && incoming().readAt == null))
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'readAt', 'adminReply', 'repliedAt', 'repliedBy', 'updatedAt'])
+            && incoming().status == 'read'
+            && incoming().readAt is timestamp
+            && incoming().adminReply is string
+            && incoming().adminReply.size() >= 1
+            && incoming().adminReply.size() <= 1000
+            && incoming().repliedAt == request.time
+            && incoming().repliedBy is string
+            && incoming().repliedBy.size() >= 1
+            && incoming().repliedBy.size() <= 200
+          )
+        );
+
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+  }
+}
